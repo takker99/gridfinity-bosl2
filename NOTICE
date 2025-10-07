@@ -1,0 +1,15 @@
+Gridfinity Block - BOSL2 Edition
+
+This is a derivative work based on:
+- Original work: openscad-gridfinity-block by wromijn
+  https://github.com/wromijn/openscad-gridfinity-block
+  Copyright (c) 2025 The Gridfinity Block Contributors
+
+Modifications:
+- BOSL2 library integration
+- Enhanced documentation
+- Code refactoring
+
+Modified by: takker99, 2025
+
+Licensed under the Apache License, Version 2.0

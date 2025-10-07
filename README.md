@@ -1,4 +1,21 @@
+# gridfinity-bosl2
+
+This repository provides Gridfinity-compatible storage block modules for OpenSCAD, refactored to leverage the BOSL2 library (anchors, position/tag utilities, and BOSL primitives). Use these modules to generate Gridfinity bins and accessories with clearer documentation and easier composition.
+
+## License
+
+This project is a fork of [wromijn/openscad-gridfinity-block](https://github.com/wromijn/openscad-gridfinity-block)
+and is licensed under the Apache License 2.0.
+
+### Changes in this fork:
+- Refactored to use BOSL2 library features (anchors, positioning, attachments)
+- Added comprehensive BOSL2-style documentation comments
+- Improved code structure and maintainability
+
+See LICENSE file for full license text.
+---
 # Gridfinity Block
+
 
 ## What is it?
 An OpenSCAD model to create custom storage bins for the Gridfinity system. This library defines a solid block that can be customized using built-in subtraction functions to carve out specific shapes, holes, or compartments. And there are magnet holes too!
