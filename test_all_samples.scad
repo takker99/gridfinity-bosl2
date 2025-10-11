@@ -1,9 +1,12 @@
 include <gridfinity_block.scad>
 include <BOSL2/std.scad>
 
+$fa = 4;
+$fs = 0.25;
+
 // Test sample 1
 render()
-  // left_half()
-  gridfinity_block([1, 1, 3], stacking_lip=true);
+  left_half()
+    gridfinity_block([1, 1, 4], stacking_lip=true, wall_thickness=1);
 // gridfinity_feet(2,2)
 //   show_anchors();
