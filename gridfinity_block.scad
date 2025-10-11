@@ -101,10 +101,10 @@ module gridfinity_block(size, stacking_lip = false, anchor = BOTTOM, spin = 0, o
       gridfinity_feet(slice(size, 0, 1), anchor=BOTTOM)
         position(TOP)
           // floor
-          cuboid([bin_dim.x, bin_dim.y, floor_thickness], anchor=BOTTOM, rounding=3.75, edges="Z")
+          cuboid([bin_dim.x, bin_dim.y, floor_thickness], anchor=BOTTOM, rounding=GF_OUTER_RADIUS, edges="Z")
             position(TOP)
               // Main walls
-              !rect_tube(size=[bin_dim.x, bin_dim.y], wall=wall_thickness, rounding=3.75, irounding=0.8, height=wall_height, anchor=BOTTOM)
+              rect_tube(size=[bin_dim.x, bin_dim.y], wall=wall_thickness, rounding=GF_OUTER_RADIUS, height=wall_height, anchor=BOTTOM)
 
               // Optional stacking lip (kept as before)
               if (stacking_lip) {
@@ -205,12 +205,12 @@ module stacking_lip(units, anchor = BOTTOM, spin = 0, orient = UP, wall_thicknes
         position(TOP)
           rect_tube(size=size, isize=inner_mid, h=height[1], rounding=GF_OUTER_RADIUS, irounding=GF_MIDDLE_RADIUS, anchor=BOTTOM)
             position(TOP)
-              rect_tube(size1=size, size2=size, isize1=inner_mid, isize2=inner_top, h=top_height, rounding=GF_OUTER_RADIUS, irounding1=GF_MIDDLE_RADIUS, irounding2=GF_OUTER_RADIUS, anchor=BOTTOM);
+              rect_tube(size1=size, size2=size, isize1=inner_mid, isize2=inner_top, h=top_height, rounding=GF_OUTER_RADIUS, irounding1=GF_MIDDLE_RADIUS, irounding2=GF_OUTER_RADIUS - wall_thickness, anchor=BOTTOM);
         if (has_bottom_extension) {
           position(BOTTOM)
             rect_tube(size=size, isize=inner_bottom_nominal, h=0.6, rounding=GF_OUTER_RADIUS, irounding=GF_INNER_RADIUS, anchor=TOP)
               position(BOTTOM)
-                rect_tube(size1=size, size2=size, isize1=inner_bottom_target, isize2=inner_bottom_nominal, h=bottom_extension_slope_height, rounding=GF_OUTER_RADIUS, irounding=GF_INNER_RADIUS, anchor=TOP);
+                rect_tube(size1=size, size2=size, isize1=inner_bottom_target, isize2=inner_bottom_nominal, h=bottom_extension_slope_height, rounding=GF_OUTER_RADIUS, irounding1=GF_OUTER_RADIUS - wall_thickness, irounding2=GF_INNER_RADIUS, anchor=TOP);
         }
       }
     children();
