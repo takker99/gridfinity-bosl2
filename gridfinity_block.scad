@@ -84,24 +84,25 @@ module gridfinity_block(size, stacking_lip = false, anchor = BOTTOM, spin = 0, o
   ];
 
   foot_height = 4.75;
-  floor_thickness = 2.25;
+  floor_thickness = 0.95;
+  wall_height = bin_dim.z + 2.25 - foot_height;
 
-  total_height = bin_dim.z + foot_height + floor_thickness;
+  total_height = wall_height + foot_height + floor_thickness;
 
   attachable(anchor, spin, orient, size=[bin_dim.x, bin_dim.y, total_height]) {
     down(total_height / 2)
       // Gridfinity feet at the bottom
-      gridfinity_feet(size.x, size.y, anchor=BOTTOM)
+      gridfinity_feet(slice(size, 0, 1), anchor=BOTTOM)
         position(TOP)
           // Main block body above feet
           cuboid([bin_dim.x, bin_dim.y, floor_thickness], anchor=BOTTOM, rounding=3.75, edges="Z")
             position(TOP)
-              rect_tube(size=[bin_dim.x, bin_dim.y], wall=GF_WALL_THICKNESS, rounding=3.75, height=bin_dim.z, anchor=BOTTOM)
+              rect_tube(size=[bin_dim.x, bin_dim.y], wall=GF_WALL_THICKNESS, rounding=3.75, irounding=0.8, height=wall_height, anchor=BOTTOM)
 
               // Optional stacking lip (kept as before)
               if (stacking_lip) {
                 position(TOP)
-                  stacking_lip([bin_dim.x, bin_dim.y], anchor=BOTTOM);
+                  stacking_lip(slice(size, 0, 1), anchor=BOTTOM);
               }
 
     children();
@@ -125,30 +126,26 @@ module gridfinity_block(size, stacking_lip = false, anchor = BOTTOM, spin = 0, o
 //   └─────┘     └─────┘
 //     Foot        Foot
 //   ```
-module gridfinity_feet(x_units, y_units, anchor = BOTTOM, spin = 0, orient = UP) {
-  foot_height = 0.8 + 1.8 + 2.15;
+module gridfinity_feet(units, anchor = BOTTOM, spin = 0, orient = UP) {
+  assert(is_list(units) && len(units) == 2, "units must be [x_units, y_units]");
+
+  radius = [0.8, 1.6, 3.75];
+  height = [0.8, 1.8, 2.15];
+  size = [GF_GRID_SIZE - GF_TOLERANCE - 2 * (height[0] + height[2]), GF_GRID_SIZE - GF_TOLERANCE - 2 * height[2], GF_GRID_SIZE - GF_TOLERANCE];
+  foot_height = sum(height);
+
   // Make the feet attachable so callers can anchor/rotate/orient them cleanly.
-  attachable(anchor, spin, orient, size=[GF_GRID_SIZE * x_units - GF_TOLERANCE, GF_GRID_SIZE * y_units - GF_TOLERANCE, foot_height]) {
-    grid_copies(n=[x_units, y_units], spacing=GF_GRID_SIZE)
+  attachable(anchor, spin, orient, size=[GF_GRID_SIZE * units.x - GF_TOLERANCE, GF_GRID_SIZE * units.y - GF_TOLERANCE, foot_height]) {
+    grid_copies(n=units, spacing=GF_GRID_SIZE)
       down(foot_height / 2)
         diff("magnet") {
-          prismoid(
-            GF_GRID_SIZE - GF_TOLERANCE - 2.15 - 0.8, GF_GRID_SIZE - GF_TOLERANCE - 2.15,
-            h=0.8, rounding1=0.8, rounding2=1.6, anchor=BOTTOM
-          ) {
-
+          prismoid(size[0], size[1], h=height[0], rounding1=radius[0], rounding2=radius[1], anchor=BOTTOM) {
             position(TOP)
-              cuboid(
-                [GF_GRID_SIZE - GF_TOLERANCE - 2.15, GF_GRID_SIZE - GF_TOLERANCE - 2.15, 1.8],
-                rounding=1.6, edges="Z", anchor=BOTTOM
-              )
+              cuboid([size[1], size[1], height[1]], rounding=radius[1], edges="Z", anchor=BOTTOM)
                 position(TOP)
-                  prismoid(
-                    GF_GRID_SIZE - GF_TOLERANCE - 2.15, GF_GRID_SIZE - GF_TOLERANCE,
-                    h=2.15, rounding1=1.6, rounding2=3.75, anchor=BOTTOM
-                  );
+                  prismoid(size[1], size[2], h=height[2], rounding1=radius[1], rounding2=radius[2], anchor=BOTTOM);
             // Magnet holes
-            position(BOTTOM) tag("magnet") grid_copies(n=[2, 2], spacing=GF_GRID_SIZE - GF_TOLERANCE - (2.15 + 0.8 + 4.8) * 2)
+            position(BOTTOM) tag("magnet") grid_copies(n=[2, 2], spacing=GF_GRID_SIZE - GF_TOLERANCE - (height[1] + height[0] + 4.8) * 2)
                   cyl(h=2 + _EPSILON, d=6, anchor=BOTTOM);
           }
         }
@@ -170,27 +167,29 @@ module gridfinity_feet(x_units, y_units, anchor = BOTTOM, spin = 0, orient = UP)
 //   ║╚═════════════╝║
 //   ╚═══════════════╝
 //   ```
-module stacking_lip(size, anchor = BOTTOM, spin = 0, orient = UP) {
-  foot_height = 0.8 + 1.8 + 2.15;
-  // Make the feet attachable so callers can anchor/rotate/orient them cleanly.
-  attachable(anchor, spin, orient, size=[GF_GRID_SIZE * x_units - GF_TOLERANCE, GF_GRID_SIZE * y_units - GF_TOLERANCE, foot_height]) {
-    down(foot_height / 2)
-      rect_tube(
-        GF_GRID_SIZE - GF_TOLERANCE - 2.15 - 0.8, GF_GRID_SIZE - GF_TOLERANCE - 2.15,
-        h=0.8, rounding1=0.8, rounding2=1.6, anchor=BOTTOM
-      ) {
+module stacking_lip(units, anchor = BOTTOM, spin = 0, orient = UP) {
+  assert(is_list(units) && len(units) == 2, "units must be [x_units, y_units]");
 
+  outer_radius = 3.75;
+  radius = [0.8, 1.6, outer_radius];
+  height = [0.7, 1.8, 1.9];
+  size = [GF_GRID_SIZE * units.x - GF_TOLERANCE, GF_GRID_SIZE * units.y - GF_TOLERANCE];
+  isize = [
+    size - 2 * [height[0] + height[2], height[0] + height[2]],
+    size - 2 * [height[2], height[2]],
+  ];
+  thicknesses = [height[0] + height[1], height[2]];
+  sizes = [GF_GRID_SIZE - GF_TOLERANCE - height[0] - height[2], GF_GRID_SIZE - GF_TOLERANCE - height[2], GF_GRID_SIZE - GF_TOLERANCE];
+  foot_height = sum(height);
+
+  // Make the feet attachable so callers can anchor/rotate/orient them cleanly.
+  attachable(anchor, spin, orient, size=[GF_GRID_SIZE * units.x - GF_TOLERANCE, GF_GRID_SIZE * units.y - GF_TOLERANCE, foot_height]) {
+    down(foot_height / 2)
+      rect_tube(size1=size, size2=size, isize1=isize[0], isize2=isize[1], h=height[0], rounding=outer_radius, irounding1=radius[0], irounding2=radius[1], anchor=BOTTOM)
         position(TOP)
-          cuboid(
-            [GF_GRID_SIZE - GF_TOLERANCE - 2.15, GF_GRID_SIZE - GF_TOLERANCE - 2.15, 1.8],
-            rounding=1.6, edges="Z", anchor=BOTTOM
-          )
+          rect_tube(size=size, isize=isize[1], h=height[1], rounding=outer_radius, irounding=radius[1], anchor=BOTTOM)
             position(TOP)
-              prismoid(
-                GF_GRID_SIZE - GF_TOLERANCE - 2.15, GF_GRID_SIZE - GF_TOLERANCE,
-                h=2.15, rounding1=1.6, rounding2=3.75, anchor=BOTTOM
-              );
-      }
+              rect_tube(size1=size, size2=size, isize1=isize[1], isize2=[size.x - 0.95, size.y - 0.95], h=height[2], rounding=outer_radius, irounding1=radius[1], irounding2=radius[2], anchor=BOTTOM);
     children();
   }
 }
