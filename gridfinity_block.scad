@@ -88,12 +88,15 @@ module gridfinity_block(size, stacking_lip = false, anchor = BOTTOM, spin = 0, o
   foot_height = 4.75;
   floor_thickness = 0.95;
 
+  lip_height = stacking_lip ? stacking_lip_height(slice(size, 0, 1), wall_thickness) : 0;
+  lip_bottom_height = stacking_lip_bottom_extension_height(slice(size, 0, 1), wall_thickness);
+
   bin_dim = [
     GF_GRID_SIZE * size.x - GF_TOLERANCE,
     GF_GRID_SIZE * size.y - GF_TOLERANCE,
-    GF_HEIGHT_UNIT * size.z + (stacking_lip ? 0 : stacking_lip_height(size, wall_thickness)),
+    GF_HEIGHT_UNIT * size.z + (lip_height - lip_bottom_height),
   ];
-  wall_height = bin_dim.z - foot_height - floor_thickness;
+  wall_height = bin_dim.z - foot_height - floor_thickness - lip_height;
 
   attachable(anchor, spin, orient, size=bin_dim) {
     down(bin_dim.z / 2)
@@ -200,30 +203,38 @@ module stacking_lip(units, anchor = BOTTOM, spin = 0, orient = UP, wall_thicknes
   lip_height = bottom_extension_height + height[0] + height[1] + top_height;
 
   attachable(anchor, spin, orient, size=[GF_GRID_SIZE * units.x - GF_TOLERANCE, GF_GRID_SIZE * units.y - GF_TOLERANCE, lip_height]) {
-    down(lip_height / 2)
-      rect_tube(size1=size, size2=size, isize1=inner_bottom_nominal, isize2=inner_mid, h=height[0], rounding=GF_OUTER_RADIUS, irounding1=GF_INNER_RADIUS, irounding2=GF_MIDDLE_RADIUS, anchor=BOTTOM) {
-        position(TOP)
-          rect_tube(size=size, isize=inner_mid, h=height[1], rounding=GF_OUTER_RADIUS, irounding=GF_MIDDLE_RADIUS, anchor=BOTTOM)
-            position(TOP)
-              rect_tube(size1=size, size2=size, isize1=inner_mid, isize2=inner_top, h=top_height, rounding=GF_OUTER_RADIUS, irounding1=GF_MIDDLE_RADIUS, irounding2=GF_OUTER_RADIUS - wall_thickness, anchor=BOTTOM);
-        if (has_bottom_extension) {
-          position(BOTTOM)
-            rect_tube(size=size, isize=inner_bottom_nominal, h=0.6, rounding=GF_OUTER_RADIUS, irounding=GF_INNER_RADIUS, anchor=TOP)
-              position(BOTTOM)
-                rect_tube(size1=size, size2=size, isize1=inner_bottom_target, isize2=inner_bottom_nominal, h=bottom_extension_slope_height, rounding=GF_OUTER_RADIUS, irounding1=GF_OUTER_RADIUS - wall_thickness, irounding2=GF_INNER_RADIUS, anchor=TOP);
-        }
-      }
+    up(lip_height / 2)
+      // top slope
+      rect_tube(size1=size, size2=size, isize1=inner_mid, isize2=inner_top, h=top_height, rounding=GF_OUTER_RADIUS, irounding1=GF_MIDDLE_RADIUS, irounding2=GF_OUTER_RADIUS - wall_thickness, anchor=TOP)
+        position(BOTTOM)
+          // straight middle wall
+          rect_tube(size=size, isize=inner_mid, h=height[1], rounding=GF_OUTER_RADIUS, irounding=GF_MIDDLE_RADIUS, anchor=TOP)
+            position(BOTTOM)
+              // bottom slope
+              rect_tube(size1=size, size2=size, isize1=inner_bottom_nominal, isize2=inner_mid, h=height[0], rounding=GF_OUTER_RADIUS, irounding1=GF_INNER_RADIUS, irounding2=GF_MIDDLE_RADIUS, anchor=TOP) if (has_bottom_extension) {
+                position(BOTTOM)
+                  rect_tube(size=size, isize=inner_bottom_nominal, h=0.6, rounding=GF_OUTER_RADIUS, irounding=GF_INNER_RADIUS, anchor=TOP)
+                    position(BOTTOM)
+                      rect_tube(size1=size, size2=size, isize1=inner_bottom_target, isize2=inner_bottom_nominal, h=bottom_extension_slope_height, rounding=GF_OUTER_RADIUS, irounding1=GF_OUTER_RADIUS - wall_thickness, irounding2=GF_INNER_RADIUS, anchor=TOP);
+              }
     children();
   }
 }
 
-function stacking_lip_height(units, wall_thickness = GF_WALL_THICKNESS) =
+function stacking_lip_bottom_extension_height(units, wall_thickness = GF_WALL_THICKNESS) =
   let (
     height = [0.7, 1.8, 1.9],
     bottom_nominal_thickness = height[0] + height[2],
     bottom_extension_slope_height = max(0, bottom_nominal_thickness - wall_thickness),
     has_bottom_extension = bottom_extension_slope_height > 0,
     bottom_extension_height = has_bottom_extension ? bottom_extension_slope_height + 0.6 : 0,
+  ) bottom_extension_height;
+
+function stacking_lip_height(units, wall_thickness = GF_WALL_THICKNESS) =
+  let (
+    height = [0.7, 1.8, 1.9],
+    bottom_extension_height = stacking_lip_bottom_extension_height(units, wall_thickness),
     top_thickness = min(wall_thickness, GF_WALL_THICKNESS),
-    top_height = height[2] - top_thickness
-  ) bottom_extension_height + height[0] + height[1] + top_height;
+    top_height = height[2] - top_thickness,
+    lip_height = bottom_extension_height + height[0] + height[1] + top_height
+  ) lip_height;
