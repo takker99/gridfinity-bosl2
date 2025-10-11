@@ -98,7 +98,25 @@ module gridfinity_block(size, stacking_lip = false, anchor = BOTTOM, spin = 0, o
   ];
   wall_height = bin_dim.z - foot_height - floor_thickness - lip_height;
 
-  attachable(anchor, spin, orient, size=bin_dim) {
+  inner_size = [
+    max(bin_dim.x - 2 * wall_thickness, 0),
+    max(bin_dim.y - 2 * wall_thickness, 0),
+    max(wall_height, 0),
+  ];
+  inside_center_z = -bin_dim.z / 2 + foot_height + floor_thickness + inner_size.z / 2;
+  has_inside_part = inner_size.x > 0 && inner_size.y > 0 && inner_size.z > 0;
+  inside_parts =
+    has_inside_part ? [
+        define_part(
+          "inside",
+          attach_geom(size=inner_size),
+          inside=true,
+          T=move([0, 0, inside_center_z])
+        ),
+      ]
+    : [];
+
+  attachable(anchor, spin, orient, size=bin_dim, parts=inside_parts) {
     down(bin_dim.z / 2)
       // Gridfinity feet at the bottom
       gridfinity_feet(slice(size, 0, 1), anchor=BOTTOM)
